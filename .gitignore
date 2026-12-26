@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# IDE and macOS
+.idea/
+.DS_Store
+
+# Dataset
+data/raw/

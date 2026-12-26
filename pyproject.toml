@@ -1,0 +1,5 @@
+[project]
+name = "assignment1-graph-coloring"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["networkx", "python-sat", "scikit-learn"]
