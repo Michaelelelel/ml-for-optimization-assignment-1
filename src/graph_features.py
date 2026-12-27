@@ -48,14 +48,23 @@ def clique_features(G: nx.Graph) -> dict:
 def clustering_features(G: nx.Graph) -> dict:
     # Local clustering is the fraction of possible edges among a vertex's neighbors.
     # https://networkx.org/documentation/stable/reference/algorithms/clustering.html
-    clustering = np.array(list(nx.clustering(G).values()))
+    # Count triangles once via sparse adjacency matrix multiplication
+    adj = nx.to_scipy_sparse_array(G, dtype=np.float64, weight=None, format="csr")
+    adj.setdiag(0)
+    adj.eliminate_zeros()
+    degrees = np.asarray(adj.sum(axis=1)).ravel()
+    twice_triangles = np.asarray(((adj @ adj).multiply(adj)).sum(axis=1)).ravel()
+    possible = degrees * (degrees - 1)
+    clustering = np.divide(twice_triangles, possible, out=np.zeros_like(degrees), where=possible > 0)
+    total_possible = float(possible.sum())
+    transitivity = float(twice_triangles.sum() / total_possible) if total_possible > 0 else 0.0
 
     # Use 10 equal-width bins for clustering values from 0 to 1.
     clustering_counts, _ = np.histogram(clustering, bins=10, range=(0, 1))
 
     return {
         # Clustering mean weights vertices equally. Transitivity weights by possible neighbor pairs.
-        "transitivity": nx.transitivity(G),
+        "transitivity": transitivity,
         "clustering_min": clustering.min(),
         "clustering_max": clustering.max(),
         "clustering_mean": clustering.mean(),
