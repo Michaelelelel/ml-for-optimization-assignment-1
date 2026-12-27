@@ -67,23 +67,17 @@ def clustering_features(G: nx.Graph) -> dict:
     }
 
 
-def greedy_coloring_features(G: nx.Graph) -> tuple[dict, dict]:
-    # DSATUR prioritizes the most distinct neighbor colors. Largest-first uses degree.
-    # https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.coloring.greedy_color.html
-    start = perf_counter()
-    dsatur = len(set(nx.greedy_color(G, strategy="DSATUR").values()))
-    middle = perf_counter()
-    largest_first = len(set(nx.greedy_color(G, strategy="largest_first").values()))
-    end = perf_counter()
+# https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.coloring.greedy_color.html
+def dsatur_features(G: nx.Graph) -> dict:
+    # Prioritize vertices with the most distinct neighbor colors.
+    coloring = nx.greedy_color(G, strategy="DSATUR")
+    return {"greedy_dsatur": len(set(coloring.values()))}
 
-    features = {
-        "greedy_dsatur": dsatur,
-        "greedy_largest_first": largest_first,
-        "greedy_ratio": dsatur / largest_first,
-        "best_greedy": min(dsatur, largest_first),
-    }
-    timings = {"dsatur": middle - start, "largest_first": end - middle}
-    return features, timings
+
+def largest_first_features(G: nx.Graph) -> dict:
+    # Color the highest-degree vertices first.
+    coloring = nx.greedy_color(G, strategy="largest_first")
+    return {"greedy_largest_first": len(set(coloring.values()))}
 
 
 def extract_features(G: nx.Graph) -> tuple[dict, dict]:
@@ -92,18 +86,30 @@ def extract_features(G: nx.Graph) -> tuple[dict, dict]:
     features = {}
     timings = {}
 
-    for group in (graph_size_features, degree_features, clique_features, clustering_features):
+    groups = (
+        graph_size_features,
+        degree_features,
+        clique_features,
+        clustering_features,
+        dsatur_features,
+        largest_first_features,
+    )
+
+    for group in groups:
         start = perf_counter()
-        features.update(group(G))
+        values = group(G)
         timings[group.__name__] = perf_counter() - start
+        features.update(values)
 
-    start = perf_counter()
-    greedy, greedy_times = greedy_coloring_features(G)
-    timings["greedy_coloring_features"] = perf_counter() - start
-    timings.update(greedy_times)
-    features.update(greedy)
+    # Derived features
+    k_dsatur = features["greedy_dsatur"]
+    k_largest = features["greedy_largest_first"]
+    upper = min(k_dsatur, k_largest)
+    lower = features["clique_size"]
 
-    upper = features["best_greedy"]
-    features["relative_gap"] = (upper - features["clique_size"]) / upper
+    features["greedy_ratio"] = k_dsatur / k_largest
+    features["best_greedy"] = upper
+    features["relative_gap"] = (upper - lower) / upper
+
     timings["total"] = perf_counter() - total_start
     return features, timings
