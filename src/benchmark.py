@@ -7,7 +7,7 @@ from time import perf_counter
 from joblib import Parallel, delayed
 
 from .graph_loader import load_graph
-from .sat_solver import solve_k_coloring
+from .sat_solver import sat_k_coloring
 from .tabu_search import tabu_k_coloring
 
 
@@ -34,7 +34,7 @@ def benchmark_graph(G, best_greedy, clique_size, timeout):
 
     while True:
         start = perf_counter()
-        sat = solve_k_coloring(G, k, timeout)
+        sat = sat_k_coloring(G, k, timeout)
         sat_time = perf_counter() - start
         sat_total_time += sat_time
 
@@ -44,8 +44,8 @@ def benchmark_graph(G, best_greedy, clique_size, timeout):
         tabu_total_time += tabu_time
 
         # Only count colorings found within the time limit.
-        sat_solved = sat is True and sat_time <= timeout
-        tabu_solved = tabu is True and tabu_time <= timeout
+        sat_solved = sat and sat_time <= timeout
+        tabu_solved = tabu and tabu_time <= timeout
         if sat_solved:
             sat_best_k = k
         if tabu_solved:

@@ -5,7 +5,7 @@ import networkx as nx
 from pysat.solvers import Solver
 
 
-def solve_k_coloring(G: nx.Graph, k: int, timeout: float) -> bool | None:
+def sat_k_coloring(G: nx.Graph, k: int, timeout: float) -> bool | None:
     """Return True for a coloring, False for not possible and None for timeout."""
     deadline = perf_counter() + timeout
     if not G:
